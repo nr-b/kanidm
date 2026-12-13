@@ -34,7 +34,7 @@ use std::{
     num::ParseIntError,
     time::{Duration, Instant},
 };
-use tracing::{debug, error, warn};
+use tracing::{debug, info, error, warn};
 
 mod crypt_md5;
 
@@ -948,6 +948,7 @@ impl Password {
                 },
                 Some((hsm, hmac_key)),
             ) => {
+                info!("Validating TPM_ARGON2ID");
                 let version: Version = (*version).try_into().map_err(|_| {
                     error!("Failed to convert {} to valid argon2id version", version);
                     CryptoError::Argon2Version
@@ -1000,6 +1001,7 @@ impl Password {
                 },
                 _,
             ) => {
+                info!("Validating Kdf::ARGON2ID");
                 let version: Version = (*version).try_into().map_err(|_| {
                     error!("Failed to convert {} to valid argon2id version", version);
                     CryptoError::Argon2Version
@@ -1032,6 +1034,7 @@ impl Password {
                     })
             }
             (Kdf::PBKDF2(cost, salt, key), _) => {
+                info!("Validating Kdf::PBKDF2");
                 // We have to get the number of bits to derive from our stored hash
                 // as some imported hash types may have variable lengths
                 let key_len = key.len();
@@ -1049,6 +1052,7 @@ impl Password {
                 Ok(&chal_key == key)
             }
             (Kdf::PBKDF2_SHA1(cost, salt, key), _) => {
+                info!("Validating Kdf::PBKDF2_SHA1");
                 let key_len = key.len();
                 debug_assert!(key_len >= PBKDF2_SHA1_MIN_KEY_LEN);
                 let mut chal_key: Vec<u8> = (0..key_len).map(|_| 0).collect();
@@ -1064,6 +1068,7 @@ impl Password {
                 Ok(&chal_key == key)
             }
             (Kdf::PBKDF2_SHA512(cost, salt, key), _) => {
+                info!("Validating Kdf::PBKDF2_SHA512");
                 let key_len = key.len();
                 debug_assert!(key_len >= PBKDF2_MIN_NIST_KEY_LEN);
                 let mut chal_key: Vec<u8> = (0..key_len).map(|_| 0).collect();
@@ -1079,12 +1084,14 @@ impl Password {
                 Ok(&chal_key == key)
             }
             (Kdf::SHA1(key), _) => {
+                info!("Validating Kdf::SHA1");
                 let mut hasher = Sha1::new();
                 hasher.update(cleartext.as_bytes());
                 let r = hasher.finalize();
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::SSHA1(salt, key), _) => {
+                info!("Validating Kdf::SSHA1");
                 let mut hasher = Sha1::new();
                 hasher.update(cleartext.as_bytes());
                 hasher.update(salt);
@@ -1092,12 +1099,14 @@ impl Password {
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::SHA256(key), _) => {
+                info!("Validating Kdf::SHA256");
                 let mut hasher = Sha256::new();
                 hasher.update(cleartext.as_bytes());
                 let r = hasher.finalize();
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::SSHA256(salt, key), _) => {
+                info!("Validating Kdf::SSHA256");
                 let mut hasher = Sha256::new();
                 hasher.update(cleartext.as_bytes());
                 hasher.update(salt);
@@ -1105,12 +1114,14 @@ impl Password {
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::SHA512(key), _) => {
+                info!("Validating Kdf::SHA512");
                 let mut hasher = Sha512::new();
                 hasher.update(cleartext.as_bytes());
                 let r = hasher.finalize();
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::SSHA512(salt, key), _) => {
+                info!("Validating Kdf::SSHA512");
                 let mut hasher = Sha512::new();
                 hasher.update(cleartext.as_bytes());
                 hasher.update(salt);
@@ -1118,6 +1129,7 @@ impl Password {
                 Ok(key == &(r.to_vec()))
             }
             (Kdf::NT_MD4(key), _) => {
+                info!("Validating Kdf::NT_MD4");
                 // We need to get the cleartext to utf16le for reasons.
                 let clear_utf16le: Vec<u8> = cleartext
                     .encode_utf16()
@@ -1132,15 +1144,18 @@ impl Password {
                 Ok(chal_key.as_slice() == key)
             }
             (Kdf::CRYPT_MD5 { s, h }, _) => {
+                info!("Validating Kdf::CRYPT_MD5");
                 let chal_key = crypt_md5::do_md5_crypt(cleartext.as_bytes(), s);
                 Ok(chal_key == *h)
             }
             (Kdf::CRYPT_SHA256 { h }, _) => {
+                info!("Validating Kdf::CRYPT_SHA256");
                 let is_valid = sha_crypt::sha256_check(cleartext, h.as_str()).is_ok();
 
                 Ok(is_valid)
             }
             (Kdf::CRYPT_SHA512 { h }, _) => {
+                info!("Validating Kdf::CRYPT_SHA512");
                 let is_valid = sha_crypt::sha512_check(cleartext, h.as_str()).is_ok();
 
                 Ok(is_valid)
